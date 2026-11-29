@@ -41,7 +41,7 @@ public class ClockService extends WallpaperService {
             if (c != null) {
                 try {
                     float x = c.getWidth() / 2f, y = c.getHeight() / 2f;
-                    float r = Math.min(x, y) * 0.7f;
+                    float r = Math.min(x, y) * 0.8f;
                     Calendar t = Calendar.getInstance();
                     int h = t.get(Calendar.HOUR);
                     int m = t.get(Calendar.MINUTE);
@@ -52,10 +52,14 @@ public class ClockService extends WallpaperService {
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(8);
                     c.drawCircle(x, y, r, p);
+                    dial(c, x, y, r);
 
-                    hand(c, x, y, r * 0.5f, (h + m / 60f) * 30, 16, Color.WHITE);
-                    hand(c, x, y, r * 0.75f, m * 6, 10, Color.CYAN);
+                    hand(c, x, y, r * 0.45f, (h + m / 60f) * 30, 16, Color.WHITE);
+                    hand(c, x, y, r * 0.65f, m * 6, 10, Color.CYAN);
                     hand(c, x, y, r * 0.85f, s * 6, 4, Color.RED);
+
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawCircle(x, y, r * 0.03f, p);
                 } finally {
                     holder.unlockCanvasAndPost(c);
                 }
@@ -64,10 +68,36 @@ public class ClockService extends WallpaperService {
                     1000 - System.currentTimeMillis() % 1000);
         }
 
+        private void dial(Canvas c, float x, float y, float r) {
+            p.setColor(Color.WHITE);
+            p.setStyle(Paint.Style.FILL);
+
+            // 60 minute points
+            for (int i = 0; i < 60; i++) {
+                double a = Math.toRadians(i * 6 - 90);
+                c.drawCircle(x + (float) Math.cos(a) * r * 0.92f,
+                        y + (float) Math.sin(a) * r * 0.92f,
+                        r * (i % 5 == 0 ? 0.018f : 0.008f), p);
+            }
+
+            // numbers 1 to 12
+            p.setTextSize(r * 0.13f);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setFakeBoldText(true);
+            float middle = (p.ascent() + p.descent()) / 2;
+            for (int n = 1; n <= 12; n++) {
+                double a = Math.toRadians(n * 30 - 90);
+                c.drawText(String.valueOf(n),
+                        x + (float) Math.cos(a) * r * 0.77f,
+                        y + (float) Math.sin(a) * r * 0.77f - middle, p);
+            }
+        }
+
         private void hand(Canvas c, float x, float y, float len,
                           float deg, float width, int color) {
             double a = Math.toRadians(deg - 90);
             p.setColor(color);
+            p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(width);
             c.drawLine(x, y, x + (float) Math.cos(a) * len,
                     y + (float) Math.sin(a) * len, p);
