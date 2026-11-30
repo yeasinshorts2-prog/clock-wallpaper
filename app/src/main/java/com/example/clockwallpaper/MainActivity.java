@@ -50,6 +50,26 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Photo removed", Toast.LENGTH_SHORT).show();
         });
 
+        // photo visibility slider
+        TextView label = new TextView(this);
+        SeekBar slider = new SeekBar(this);
+        slider.setMax(100);
+        slider.setProgress(prefs.getInt("visibility", 20));
+        label.setText("Photo visibility: " + slider.getProgress() + "%");
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar s, int value, boolean user) {
+                label.setText("Photo visibility: " + value + "%");
+                prefs.edit().putInt("visibility", value).apply();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+
         Button save = new Button(this);
         save.setText("Save");
         save.setOnClickListener(v -> {
@@ -74,6 +94,8 @@ public class MainActivity extends Activity {
         box.addView(font, -1, -2);
         box.addView(photo, -1, -2);
         box.addView(remove, -1, -2);
+        box.addView(label, -1, -2);
+        box.addView(slider, -1, -2);
         box.addView(save, -1, -2);
         box.addView(set, -1, -2);
         setContentView(box);
