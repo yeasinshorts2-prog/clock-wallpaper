@@ -54,6 +54,7 @@ public class ClockService extends WallpaperService {
                     p.setStrokeWidth(8);
                     c.drawCircle(x, y, r, p);
                     dial(c, x, y, r);
+                    glow(c, x, y, r, s);
                     name(c, x, y, r);
 
                     hand(c, x, y, r * 0.45f, (h + m / 60f) * 30, 16, Color.WHITE);
@@ -93,6 +94,21 @@ public class ClockService extends WallpaperService {
                         x + (float) Math.cos(a) * r * 0.77f,
                         y + (float) Math.sin(a) * r * 0.77f - middle, p);
             }
+        }
+
+        // light up the point in front of the second hand
+        private void glow(Canvas c, float x, float y, float r, int s) {
+            double a = Math.toRadians(s * 6 - 90);
+            float px = x + (float) Math.cos(a) * r * 0.92f;
+            float py = y + (float) Math.sin(a) * r * 0.92f;
+
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.argb(50, 255, 230, 0));
+            c.drawCircle(px, py, r * 0.065f, p);
+            p.setColor(Color.argb(120, 255, 230, 0));
+            c.drawCircle(px, py, r * 0.042f, p);
+            p.setColor(Color.rgb(255, 255, 180));
+            c.drawCircle(px, py, r * 0.023f, p);
         }
 
         private void name(Canvas c, float x, float y, float r) {
