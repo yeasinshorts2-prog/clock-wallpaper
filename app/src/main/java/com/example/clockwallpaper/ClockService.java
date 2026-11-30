@@ -1,5 +1,6 @@
 package com.example.clockwallpaper;
 
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.os.Handler;
 import android.os.Looper;
@@ -53,6 +54,7 @@ public class ClockService extends WallpaperService {
                     p.setStrokeWidth(8);
                     c.drawCircle(x, y, r, p);
                     dial(c, x, y, r);
+                    name(c, x, y, r);
 
                     hand(c, x, y, r * 0.45f, (h + m / 60f) * 30, 16, Color.WHITE);
                     hand(c, x, y, r * 0.65f, m * 6, 10, Color.CYAN);
@@ -91,6 +93,30 @@ public class ClockService extends WallpaperService {
                         x + (float) Math.cos(a) * r * 0.77f,
                         y + (float) Math.sin(a) * r * 0.77f - middle, p);
             }
+        }
+
+        private void name(Canvas c, float x, float y, float r) {
+            SharedPreferences prefs = getSharedPreferences("clock", MODE_PRIVATE);
+            String text = prefs.getString("name", "");
+            Typeface[] fonts = {
+                    Typeface.create("cursive", Typeface.BOLD),
+                    Typeface.create("casual", Typeface.NORMAL),
+                    Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC),
+                    Typeface.DEFAULT_BOLD
+            };
+
+            p.setTypeface(fonts[prefs.getInt("font", 0)]);
+            p.setColor(Color.rgb(255, 215, 0)); // gold
+            p.setStyle(Paint.Style.FILL);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(r * 0.18f);
+
+            // long names shrink to fit
+            float width = p.measureText(text);
+            if (width > r) p.setTextSize(r * 0.18f * r / width);
+
+            c.drawText(text, x, y + r * 0.32f, p);
+            p.setTypeface(Typeface.DEFAULT);
         }
 
         private void hand(Canvas c, float x, float y, float len,
