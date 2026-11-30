@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
+import java.io.File;
 import java.util.Calendar;
 
 public class ClockService extends WallpaperService {
@@ -17,6 +18,8 @@ public class ClockService extends WallpaperService {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Runnable tick = this::draw;
         private boolean visible;
+        private Bitmap image;
+        private long imageTime = -1;
 
         @Override
         public void onVisibilityChanged(boolean v) {
@@ -49,6 +52,7 @@ public class ClockService extends WallpaperService {
                     int s = t.get(Calendar.SECOND);
 
                     c.drawColor(Color.BLACK);
+                    photo(c, x, y, r);
                     p.setColor(Color.WHITE);
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(8);
@@ -69,6 +73,31 @@ public class ClockService extends WallpaperService {
             }
             if (visible) handler.postDelayed(tick,
                     1000 - System.currentTimeMillis() % 1000);
+        }
+
+        // photo inside the circle at 20% visibility
+        private void photo(Canvas c, float x, float y, float r) {
+            File file = new File(getFilesDir(), "photo.jpg");
+            if (file.lastModified() != imageTime) {
+                imageTime = file.lastModified();
+                image = BitmapFactory.decodeFile(file.getPath());
+            }
+            if (image == null) return;
+
+            float scale = 2 * r / Math.min(image.getWidth(), image.getHeight());
+            Matrix m = new Matrix();
+            m.setScale(scale, scale);
+            m.postTranslate(x - image.getWidth() * scale / 2,
+                    y - image.getHeight() * scale / 2);
+            BitmapShader shader = new BitmapShader(image,
+                    Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            shader.setLocalMatrix(m);
+
+            Paint paint = new Paint(
+                    Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            paint.setShader(shader);
+            paint.setAlpha(51); // 20% of 255
+            c.drawCircle(x, y, r, paint);
         }
 
         private void dial(Canvas c, float x, float y, float r) {
