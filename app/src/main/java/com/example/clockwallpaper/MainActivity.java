@@ -5,9 +5,13 @@ import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.*;
+import android.media.ExifInterface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.*;
+import java.io.*;
 
 public class MainActivity extends Activity {
     @Override
@@ -31,6 +35,21 @@ public class MainActivity extends Activity {
                 new String[]{"Cursive", "Casual", "Serif Italic", "Bold"}));
         font.setSelection(prefs.getInt("font", 0));
 
+        Button photo = new Button(this);
+        photo.setText("Choose photo");
+        photo.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            startActivityForResult(i, 1);
+        });
+
+        Button remove = new Button(this);
+        remove.setText("Remove photo");
+        remove.setOnClickListener(v -> {
+            new File(getFilesDir(), "photo.jpg").delete();
+            Toast.makeText(this, "Photo removed", Toast.LENGTH_SHORT).show();
+        });
+
         Button save = new Button(this);
         save.setText("Save");
         save.setOnClickListener(v -> {
@@ -53,8 +72,67 @@ public class MainActivity extends Activity {
 
         box.addView(name, -1, -2);
         box.addView(font, -1, -2);
+        box.addView(photo, -1, -2);
+        box.addView(remove, -1, -2);
         box.addView(save, -1, -2);
         box.addView(set, -1, -2);
         setContentView(box);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 1 || result != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        new Thread(() -> {
+            String message = "Photo saved";
+            try {
+                savePhoto(uri);
+            } catch (Exception e) {
+                message = "Photo add kora jayni";
+            }
+            String text = message;
+            runOnUiThread(() ->
+                    Toast.makeText(this, text, Toast.LENGTH_SHORT).show());
+        }).start();
+    }
+
+    private void savePhoto(Uri uri) throws IOException {
+        // read size first, then load a smaller copy
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            BitmapFactory.decodeStream(in, null, o);
+        }
+        o.inSampleSize = 1;
+        while (Math.max(o.outWidth, o.outHeight) / o.inSampleSize > 2048) {
+            o.inSampleSize *= 2;
+        }
+        o.inJustDecodeBounds = false;
+        Bitmap bmp;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            bmp = BitmapFactory.decodeStream(in, null, o);
+        }
+        if (bmp == null) throw new IOException("Not an image");
+
+        // fix rotated camera photos
+        Matrix m = new Matrix();
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            int way = new ExifInterface(in).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, 1);
+            if (way == ExifInterface.ORIENTATION_ROTATE_90) m.postRotate(90);
+            if (way == ExifInterface.ORIENTATION_ROTATE_180) m.postRotate(180);
+            if (way == ExifInterface.ORIENTATION_ROTATE_270) m.postRotate(270);
+        }
+        bmp = Bitmap.createBitmap(bmp, 0, 0,
+                bmp.getWidth(), bmp.getHeight(), m, true);
+
+        File temp = new File(getFilesDir(), "photo.tmp");
+        try (OutputStream out = new FileOutputStream(temp)) {
+            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
+        }
+        if (!temp.renameTo(new File(getFilesDir(), "photo.jpg"))) {
+            throw new IOException("Save failed");
+        }
     }
 }
