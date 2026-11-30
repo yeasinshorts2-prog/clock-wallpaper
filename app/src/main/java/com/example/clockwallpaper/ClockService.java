@@ -75,7 +75,7 @@ public class ClockService extends WallpaperService {
                     1000 - System.currentTimeMillis() % 1000);
         }
 
-        // photo inside the circle at 20% visibility
+        // photo inside the circle, visibility set from the app
         private void photo(Canvas c, float x, float y, float r) {
             File file = new File(getFilesDir(), "photo.jpg");
             if (file.lastModified() != imageTime) {
@@ -96,7 +96,9 @@ public class ClockService extends WallpaperService {
             Paint paint = new Paint(
                     Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             paint.setShader(shader);
-            paint.setAlpha(51); // 20% of 255
+            int percent = getSharedPreferences("clock", MODE_PRIVATE)
+                    .getInt("visibility", 20);
+            paint.setAlpha(percent * 255 / 100);
             c.drawCircle(x, y, r, paint);
         }
 
